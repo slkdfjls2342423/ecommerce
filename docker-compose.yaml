@@ -1,0 +1,89 @@
+services:
+  backend:
+    build:
+      context: ./BE-StreamingPlatform
+      dockerfile: Dockerfile
+    image: streamingplatform-backend:latest
+    container_name: streamingplatform-backend
+    ports:
+      - '3000:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    env_file:
+      - ./BE-StreamingPlatform/.env
+    environment:
+      DATABASE_URL: postgresql://postgres:root@postgres:5432/streamingplatform_dev?schema=public
+      MINIO_ENDPOINT: minio
+    networks:
+      - streamingplatform-network
+    restart: on-failure
+
+  frontend:
+    build:
+      context: ./FE-StreamingPlatform
+      dockerfile: Dockerfile
+    image: streamingplatform-frontend:latest
+    container_name: streamingplatform-frontend
+    ports:
+      - '80:80'
+    depends_on:
+      - backend
+    networks:
+      - streamingplatform-network
+
+  postgres:
+    image: postgres:16
+    container_name: streamingplatform-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: streamingplatform_dev
+    ports:
+      - '5432:5432'
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - streamingplatform-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  minio:
+    image: minio/minio:latest
+    container_name: streamingplatform-minio
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - '9000:9000'
+      - '9001:9001'
+    volumes:
+      - miniodata:/data
+    networks:
+      - streamingplatform-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    entrypoint: |
+      /bin/sh -c "
+      minio server /data --console-address ':9001' &
+      sleep 3
+      mc alias set local http://localhost:9000 minioadmin minioadmin
+      mc mb --ignore-existing local/streaming-accounts
+      tail -f /dev/null
+      "
+
+volumes:
+  pgdata:
+  miniodata:
+
+networks:
+  streamingplatform-network:
+    driver: bridge

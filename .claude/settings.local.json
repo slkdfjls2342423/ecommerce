@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(sed -i 's/\"\"Tài khoản game\"\"/\"\"Tài khoản streaming\"\"/g' src/pages/UserProfilePage.tsx)",
+      "Bash(sed -i 's/Quản lý danh mục Game/Quản lý danh mục nền tảng/g' src/pages/admin/CategoriesManagement.tsx)",
+      "Bash(npx tsc:*)",
+      "Bash(node node_modules/typescript/bin/tsc --noEmit)",
+      "Bash(docker build:*)",
+      "Bash(docker compose:*)",
+      "mcp__gitnexus__*"
+    ]
+  }
+}
